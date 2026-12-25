@@ -25,6 +25,8 @@ local walls = {
 local coin
 local score = 0
 
+local time = 0 -- how long the game has run, in seconds
+
 local images = {}
 local font
 
@@ -33,6 +35,14 @@ local function drawSprite(image, box)
   local scaleX = box.w / image:getWidth()
   local scaleY = box.h / image:getHeight()
   love.graphics.draw(image, box.x, box.y, 0, scaleX, scaleY)
+end
+
+-- draw the current frame of an animated cupid.sprite
+local function drawAnimated(sprite, box)
+  local frame = math.floor(time * sprite.fps) % sprite.frames + 1
+  local scaleX = box.w / sprite.width
+  local scaleY = box.h / sprite.height
+  love.graphics.draw(sprite.image, sprite.quads[frame], box.x, box.y, 0, scaleX, scaleY)
 end
 
 -- find a random open spot that doesn't overlap any wall
@@ -69,7 +79,8 @@ function love.load()
   font = love.graphics.newFont(20)
 
   images.player = love.graphics.newImage("sprites/player.png")
-  images.coin = love.graphics.newImage("sprites/coin.png")
+  -- load the animated coin strip
+  images.coin = cupid.sprite("sprites/coin.png")
 
   placeCoin()
 end
@@ -77,6 +88,7 @@ end
 function love.update(dt)
   -- update cupid input state first each frame
   cupid.update(dt)
+  time = time + dt
 
   -- returns -1, 0, or 1 for arrows, WASD, and gamepads
   local dx = cupid.input.axis("left", "right") * player.speed * dt
@@ -101,7 +113,7 @@ function love.draw()
 
   -- reset color to white so sprites aren't tinted
   love.graphics.setColor(1, 1, 1)
-  drawSprite(images.coin, coin)
+  drawAnimated(images.coin, coin)
   drawSprite(images.player, player)
 
   -- draw the score on the top wall
