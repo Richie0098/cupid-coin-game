@@ -22,7 +22,11 @@ local walls = {
   { x = 560, y = 240, w = 40, h = 120 },
 }
 
+local coin
+local score = 0
+
 local images = {}
+local font
 
 -- scale and draw an image to fit inside a box
 local function drawSprite(image, box)
@@ -31,11 +35,43 @@ local function drawSprite(image, box)
   love.graphics.draw(image, box.x, box.y, 0, scaleX, scaleY)
 end
 
+-- find a random open spot that doesn't overlap any wall
+local function freeSpot(w, h)
+  while true do
+    local box = {
+      x = love.math.random(0, WIDTH - w),
+      y = love.math.random(0, HEIGHT - h),
+      w = w,
+      h = h,
+    }
+    local free = true
+    for _, wall in ipairs(walls) do
+      if cupid.overlaps(box, wall) then
+        free = false
+      end
+    end
+    if free then
+      return box
+    end
+  end
+end
+
+-- spawn a new coin away from the player
+local function placeCoin()
+  repeat
+    coin = freeSpot(32, 32)
+  until not cupid.overlaps(coin, player)
+end
+
 function love.load()
   -- keep pixel art sharp when scaling up
   love.graphics.setDefaultFilter("nearest", "nearest")
+  font = love.graphics.newFont(20)
 
   images.player = love.graphics.newImage("sprites/player.png")
+  images.coin = love.graphics.newImage("sprites/coin.png")
+
+  placeCoin()
 end
 
 function love.update(dt)
@@ -46,6 +82,11 @@ function love.update(dt)
   local dx = cupid.input.axis("left", "right") * player.speed * dt
   local dy = cupid.input.axis("up", "down") * player.speed * dt
   cupid.move(player, dx, dy, walls)
+
+  if cupid.overlaps(player, coin) then
+    score = score + 1
+    placeCoin()
+  end
 end
 
 function love.draw()
@@ -60,5 +101,10 @@ function love.draw()
 
   -- reset color to white so sprites aren't tinted
   love.graphics.setColor(1, 1, 1)
+  drawSprite(images.coin, coin)
   drawSprite(images.player, player)
+
+  -- draw the score on the top wall
+  love.graphics.setFont(font)
+  love.graphics.print("Coins: " .. score, 48, 9)
 end
