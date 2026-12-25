@@ -1,6 +1,26 @@
 -- Coin Chase
 
+local cupid = require("cupid")
+
+local WIDTH, HEIGHT = 800, 600
+
 local player = { x = 384, y = 284, w = 32, h = 32, speed = 200 }
+
+-- list of wall boxes (x, y top-left corner; w, h size)
+local walls = {
+  -- outer border
+  { x = 0, y = 0, w = WIDTH, h = 40 },
+  { x = 0, y = HEIGHT - 40, w = WIDTH, h = 40 },
+  { x = 0, y = 0, w = 40, h = HEIGHT },
+  { x = WIDTH - 40, y = 0, w = 40, h = HEIGHT },
+  -- interior walls
+  { x = 120, y = 120, w = 200, h = 40 },
+  { x = 480, y = 120, w = 200, h = 40 },
+  { x = 120, y = 440, w = 200, h = 40 },
+  { x = 480, y = 440, w = 200, h = 40 },
+  { x = 200, y = 240, w = 40, h = 120 },
+  { x = 560, y = 240, w = 40, h = 120 },
+}
 
 local images = {}
 
@@ -19,20 +39,24 @@ function love.load()
 end
 
 function love.update(dt)
-  -- if a key is pressed, then update the movement direction, otherwise keep it zero
-  local dx, dy = 0, 0
-  if love.keyboard.isDown("left") then dx = -player.speed * dt end
-  if love.keyboard.isDown("right") then dx = player.speed * dt end
-  if love.keyboard.isDown("up") then dy = -player.speed * dt end
-  if love.keyboard.isDown("down") then dy = player.speed * dt end
+  -- update cupid input state first each frame
+  cupid.update(dt)
 
-  player.x = player.x + dx
-  player.y = player.y + dy
+  -- returns -1, 0, or 1 for arrows, WASD, and gamepads
+  local dx = cupid.input.axis("left", "right") * player.speed * dt
+  local dy = cupid.input.axis("up", "down") * player.speed * dt
+  cupid.move(player, dx, dy, walls)
 end
 
 function love.draw()
   -- clear fills the whole screen with one color.
   love.graphics.clear(0.55, 0.5, 0.7)
+
+  -- draw the walls
+  love.graphics.setColor(0.25, 0.2, 0.35)
+  for _, wall in ipairs(walls) do
+    love.graphics.rectangle("fill", wall.x, wall.y, wall.w, wall.h)
+  end
 
   -- reset color to white so sprites aren't tinted
   love.graphics.setColor(1, 1, 1)
